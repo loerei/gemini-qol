@@ -5,7 +5,7 @@
   "description": "Chrome extension providing QoL improvements for Google Gemini",
   "main": "content.js",
   "scripts": {
-    "test": "node test/markdown.test.js",
+    "test": "node test/markdown.test.js && node test/sidebar.test.js",
     "build": "esbuild src/index.js --bundle --outfile=content.js",
     "watch": "esbuild src/index.js --bundle --outfile=content.js --watch"
   },
