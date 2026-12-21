@@ -11,6 +11,7 @@ export class GeminiAutomator {
     SIDEBAR_LIST: 'conversations-list[data-test-id="all-conversations"], [data-test-id="all-conversations"], .conversations-list, recent-conversations-list, gem-conversations-list, [data-test-id="recent-conversations"], .recent-conversations-list',
     CHAT_ITEM: 'gem-nav-list-item[data-test-id="conversation"], [data-test-id="conversation"], gem-nav-list-item, conversation-item, .conversation-item, [role="listitem"]',
     CHAT_LINK: 'a[href*="/app/"]',
+    CHAT_TITLE: '[data-test-id="conversation-title"], .title-text, [class*="title"]',
     ACTIONS_BTN: '[data-test-id="actions-menu-button"], button[aria-haspopup="menu"], mat-icon[fonticon="more_vert"], mat-icon[data-mat-icon-name="more_vert"], [data-mat-icon-name="more_vert"]',
     CONFIRM_BTN: '[data-test-id="confirm-button"] button, [data-test-id="confirm-button"], button[data-test-id="confirm-button"]',
     CANCEL_BTN: '[data-test-id="cancel-button"] button, [data-test-id="cancel-button"], button[data-test-id="cancel-button"]',
@@ -193,11 +194,67 @@ export class GeminiAutomator {
   }
 
   /**
+   * Resolves the active sidebar conversation list container across legacy and current Gemini DOMs.
+   * @returns {HTMLElement|null} The conversation list container element
+   */
+  static getSidebarList() {
+    const legacyList = document.querySelector(GeminiAutomator.SELECTORS.SIDEBAR_LIST);
+    if (legacyList) return legacyList;
+
+    const firstItem = document.querySelector(GeminiAutomator.SELECTORS.CHAT_ITEM);
+    return firstItem?.parentElement || null;
+  }
+
+  /**
+   * Determines whether a sidebar conversation row is pinned.
+   * Checks icon elements directly so chat titles containing "push_pin" do not false-positive.
+   * @param {HTMLElement} item - The conversation row element
+   * @returns {boolean} True if pinned
+   */
+  static isConversationPinned(item) {
+    if (!item) return false;
+
+    if (item.querySelector('mat-icon[fonticon="push_pin"], mat-icon[data-mat-icon-name="push_pin"], [data-mat-icon-name="push_pin"], [fonticonname="push_pin"]')) {
+      return true;
+    }
+
+    const icons = item.querySelectorAll('span[aria-hidden="true"]');
+    for (const icon of icons) {
+      if (icon.textContent.trim() === 'push_pin') {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Extracts the chat ID from a sidebar conversation row link.
+   * @param {HTMLElement} item - The conversation row element
+   * @returns {string|null} The chat ID or null
+   */
+  static getChatIdFromItem(item) {
+    const a = item?.querySelector(GeminiAutomator.SELECTORS.CHAT_LINK);
+    const href = a?.getAttribute('href');
+    const match = href?.match(/\/app\/([a-z0-9]+)/i);
+    return match ? match[1] : null;
+  }
+
+  /**
+   * Extracts the display title from a sidebar conversation row.
+   * @param {HTMLElement} item - The conversation row element
+   * @returns {string} The conversation title
+   */
+  static getChatTitleFromItem(item) {
+    const titleSpan = item?.querySelector(GeminiAutomator.SELECTORS.CHAT_TITLE);
+    return titleSpan ? titleSpan.textContent.trim() : 'Cuộc trò chuyện';
+  }
+
+  /**
    * Scans parents from the list element to locate the scrollable viewport container.
    * @returns {HTMLElement|null} The scrollable parent container
    */
   static getScrollContainer() {
-    const list = document.querySelector(GeminiAutomator.SELECTORS.SIDEBAR_LIST);
+    const list = GeminiAutomator.getSidebarList();
     if (!list) return null;
     
     let parent = list.parentElement;
@@ -215,7 +272,7 @@ export class GeminiAutomator {
    * Scrolls the conversation list to trigger AJAX fetches.
    */
   static scrollSidebarToBottom() {
-    const list = document.querySelector(GeminiAutomator.SELECTORS.SIDEBAR_LIST);
+    const list = GeminiAutomator.getSidebarList();
     if (!list) return;
 
     // 1. Try scrolling last conversation element into view (Intersection Observer trigger)
@@ -240,7 +297,7 @@ export class GeminiAutomator {
    * Scrolls all scrollable parents of the conversation list to the very top.
    */
   static scrollSidebarToTop() {
-    const list = document.querySelector(GeminiAutomator.SELECTORS.SIDEBAR_LIST);
+    const list = GeminiAutomator.getSidebarList();
     if (!list) return;
 
     let parent = list.parentElement;
@@ -258,7 +315,7 @@ export class GeminiAutomator {
    * @param {Function} onScrollStepCallback - Invoked on each scroll cycle
    */
   static async loadAllChats(onScrollStepCallback) {
-    const list = document.querySelector(GeminiAutomator.SELECTORS.SIDEBAR_LIST);
+    const list = GeminiAutomator.getSidebarList();
     const container = GeminiAutomator.getScrollContainer();
     if (!list || !container) return;
 
