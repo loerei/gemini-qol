@@ -1,15 +1,15 @@
 /* Sidebar Chat List Checkbox Injection Styles */
-gem-nav-list-item {
+.qol-has-checkbox {
   position: relative !important;
 }
 
-gem-nav-list-item.qol-has-checkbox a {
-  padding-left: 42px !important;
+.qol-has-checkbox a[href*="/app/"] {
+  padding-inline-start: 38px !important;
 }
 
 .gemini-qol-checkbox-container {
   position: absolute;
-  left: 14px;
+  inset-inline-start: 10px;
   top: 50%;
   transform: translateY(-50%);
   z-index: 10;
@@ -120,10 +120,20 @@ gem-nav-list-item.qol-has-checkbox a {
   border-color: var(--gem-sys-color--primary, #5b96ee);
 }
 
-/* Checked state */
-.qol-toolbar-select-all-container input:checked ~ .qol-toolbar-custom-cb {
+/* Checked state (all selected, incl. pinned) */
+.qol-toolbar-select-all-container input[data-select-state="all"] ~ .qol-toolbar-custom-cb {
   background: linear-gradient(135deg, #a67bf2 0%, #5b96ee 100%);
   border-color: transparent;
+}
+
+/* Unpinned-only state: solid blue fill, no checkmark */
+.qol-toolbar-select-all-container input[data-select-state="unpinned"] ~ .qol-toolbar-custom-cb {
+  background: #5b96ee;
+  border-color: transparent;
+}
+
+.qol-toolbar-select-all-container input[data-select-state="unpinned"] ~ .qol-toolbar-custom-cb:after {
+  display: none;
 }
 
 .qol-toolbar-custom-cb:after {
@@ -139,7 +149,7 @@ gem-nav-list-item.qol-has-checkbox a {
   transform: rotate(45deg);
 }
 
-.qol-toolbar-select-all-container input:checked ~ .qol-toolbar-custom-cb:after {
+.qol-toolbar-select-all-container input[data-select-state="all"] ~ .qol-toolbar-custom-cb:after {
   display: block;
 }
 
